@@ -109,7 +109,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         # TODO: restrict the result to 'uris'
         logger.debug('Beets Query (exact=%s) within "%s": %s', exact, uris, query)
         self._validate_query(query)
-        search_list = []
+        search_list: list[str | tuple[str, str | int]] = []
         for field, values in query.items():
             for val in values:
                 # missing / unsupported fields: uri, performer

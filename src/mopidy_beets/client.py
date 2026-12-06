@@ -109,7 +109,7 @@ class BeetsRemoteClient:
     @cache()
     def get_tracks_by(
         self,
-        attributes: list[tuple[str, str | int]],
+        attributes: list[str | tuple[str, str | int]],
         *,
         exact_text: bool,
         sort_fields: Iterable[str],
@@ -125,7 +125,7 @@ class BeetsRemoteClient:
     @cache()
     def get_albums_by(
         self,
-        attributes: list[tuple[str, str | int]],
+        attributes: list[str | tuple[str, str | int]],
         *,
         exact_text: bool,
         sort_fields: Iterable[str],
@@ -141,7 +141,7 @@ class BeetsRemoteClient:
     def _get_objects_by_attribute(  # noqa: C901, PLR0912
         self,
         base_path: str,
-        attributes: list[tuple[str, str | int]],
+        attributes: list[str | tuple[str, str | int]],
         *,
         exact_text: bool,
         sort_fields: Iterable[str],
