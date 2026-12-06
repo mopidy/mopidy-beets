@@ -1,8 +1,7 @@
-import logging
 import random
 import threading
 import time
-from typing import ClassVar, NamedTuple
+from typing import NamedTuple
 
 import beets.test._common
 import werkzeug.serving
@@ -10,7 +9,7 @@ from beets.test.helper import PluginMixin as BeetsPluginMixin
 from beets.test.helper import TestHelper as BeetsTestHelper
 from beetsplug.web import app as beets_web_app
 
-from . import TEST_DATA_DIRECTORY, MopidyBeetsTest
+from . import TEST_DATA_DIRECTORY
 
 
 class BeetsTrack(NamedTuple):
@@ -77,62 +76,31 @@ class BeetsLibrary(BeetsPluginMixin, BeetsTestHelper):
         return (self._bind_host, self._bind_port)
 
 
-class BeetsAPILibraryTest(MopidyBeetsTest):
-    """Mixin for MopidyBeetsTest providing access to a temporary Beets library.
-
-    Supported features:
-    - import the albums defined in the 'BEETS_ALBUMS' class variable into the Beets
-      library
-    - accesses to `self.backend.library` will query the Beets library via the web plugin
-    """
-
-    BEETS_ALBUMS: ClassVar[list[BeetsAlbum]] = []
-
-    def setUp(self):
-        logging.getLogger("beets").disabled = True
-        logging.getLogger("werkzeug").disabled = True
-        self.beets = BeetsLibrary()
-        # set the host and port of the beets API in our class-based configuration
-        config = self.get_config()
-        host, port = self.beets.get_connection_pair()
-        config["beets"]["hostname"] = host
-        config["beets"]["port"] = port
-        self.get_config = lambda: config
-        # we call our parent initializer late, since we needed to adjust its config
-        super().setUp()
-        # Run the thread as late as possible in order to avoid hangs due to exceptions.
-        # Such exceptions would cause `tearDown` to be skipped.
-        self.beets.start()
-        self.beets_populate()
-
-    def beets_populate(self) -> None:
-        """Import the albums specified in the class variable 'BEETS_ALBUMS'."""
-        for album in self.BEETS_ALBUMS:
-            album_items = []
-            for track_index, track_data in enumerate(album.tracks):
-                args = {
-                    "album": album.title,
-                    "albumartist": album.artist,
-                    "genre": album.genre,
-                    "artist": track_data.artist,
-                    "title": track_data.title,
-                    "track": track_data.track,
-                    "year": album.year,
-                }
-                for key, fallback_value in {
-                    "artist": album.artist,
-                    "track": track_index,
-                }.items():
-                    if args[key] is None:
-                        args[key] = fallback_value
-                new_item = self.beets.add_item_fixture(**args)
-                album_items.append(new_item)
-            beets_album = self.beets.lib.add_album(album_items)
-            if album.genre:
-                # Modern Beets tracks genres on albums as a multi-valued list;
-                # populate it so browsing by genre finds the album.
-                beets_album["genres"] = [album.genre]
-                beets_album.store()
-
-    def tearDown(self):
-        self.beets.stop()
+def populate_beets_library(library: BeetsLibrary, albums: list[BeetsAlbum]) -> None:
+    """Import the given albums into the Beets library."""
+    for album in albums:
+        album_items = []
+        for track_index, track_data in enumerate(album.tracks):
+            args = {
+                "album": album.title,
+                "albumartist": album.artist,
+                "genre": album.genre,
+                "artist": track_data.artist,
+                "title": track_data.title,
+                "track": track_data.track,
+                "year": album.year,
+            }
+            for key, fallback_value in {
+                "artist": album.artist,
+                "track": track_index,
+            }.items():
+                if args[key] is None:
+                    args[key] = fallback_value
+            new_item = library.add_item_fixture(**args)
+            album_items.append(new_item)
+        beets_album = library.lib.add_album(album_items)
+        if album.genre:
+            # Modern Beets tracks genres on albums as a multi-valued list;
+            # populate it so browsing by genre finds the album.
+            beets_album["genres"] = [album.genre]
+            beets_album.store()
