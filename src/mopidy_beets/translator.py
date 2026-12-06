@@ -16,20 +16,19 @@ logger = logging.getLogger(__name__)
 
 
 def parse_date(data: dict[str, Any]) -> str | None:
-    # use 'original' dates if possible
-    if "original_year" in data:
-        day = data.get("original_day")
-        month = data.get("original_month")
-        year = data.get("original_year")
-    elif "year" in data:
-        day = data.get("day")
-        month = data.get("month")
-        year = data.get("year")
-    else:
+    # Beets stores unknown date parts as 0 or null.
+    # Use the 'original' date if it is known.
+    prefix = "original_" if data.get("original_year") else ""
+    year = data.get(f"{prefix}year")
+    month = data.get(f"{prefix}month")
+    day = data.get(f"{prefix}day")
+    if not year:
         return None
-    # mopidy accepts dates as 'YYYY' or 'YYYY-MM-DD'
-    if day is not None and month is not None:
+    # mopidy accepts dates as 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'
+    if month and day:
         return f"{year:04d}-{month:02d}-{day:02d}"
+    if month:
+        return f"{year:04d}-{month:02d}"
     return f"{year:04d}"
 
 

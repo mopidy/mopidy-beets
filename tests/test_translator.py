@@ -96,3 +96,47 @@ def test_parse_album_without_albumartist(api: mock.Mock):
 
 def test_parse_album_without_id(api: mock.Mock):
     assert translator.parse_album({"album": "Album"}, api) is None
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({}, None),
+        ({"year": 0, "month": 0, "day": 0}, None),
+        ({"year": None, "month": None, "day": None}, None),
+        ({"year": 2001, "month": 0, "day": 0}, "2001"),
+        ({"year": 2001, "month": 2, "day": 0}, "2001-02"),
+        ({"year": 2001, "month": 2, "day": None}, "2001-02"),
+        ({"year": 2001, "month": 0, "day": 3}, "2001"),
+        ({"year": 2001, "month": None, "day": None}, "2001"),
+        ({"year": 2001, "month": 2, "day": 3}, "2001-02-03"),
+        (
+            {"original_year": 0, "year": 2001, "month": 2, "day": 3},
+            "2001-02-03",
+        ),
+        (
+            {
+                "original_year": 1999,
+                "original_month": 4,
+                "original_day": 0,
+                "year": 2001,
+                "month": 2,
+                "day": 3,
+            },
+            "1999-04",
+        ),
+        (
+            {
+                "original_year": 1999,
+                "original_month": 4,
+                "original_day": 5,
+                "year": 2001,
+                "month": 2,
+                "day": 3,
+            },
+            "1999-04-05",
+        ),
+    ],
+)
+def test_parse_date(fields: dict[str, Any], expected: str | None):
+    assert translator.parse_date(fields) == expected
