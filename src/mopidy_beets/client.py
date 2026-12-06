@@ -176,21 +176,32 @@ class BeetsRemoteClient:
             # quoting for the query string
             return urllib.parse.quote(text)
 
+        # The beets web API splits the query path at each slash, also if the
+        # slash is URL-encoded. In terms without "::", it reads a backslash as
+        # a slash. Regex terms need a regex escape for the slash.
+        def contains_query(text: str | float) -> str:
+            if isinstance(text, str):
+                text = text.replace("/", "\\")
+            return quote_and_encode(text)
+
+        def to_regex(text: str) -> str:
+            return re.escape(text).replace("/", r"\x2f")
+
         for attribute in attributes:
             if isinstance(attribute, str):
-                query_parts.append(quote_and_encode(attribute))
+                query_parts.append(contains_query(attribute))
                 exact_query_list.append((None, attribute))
             else:
                 # the beets API accepts upper and lower case, but always
                 # returns lower case attributes
                 key = attribute[0].lower()
                 value = attribute[1]
-                query_parts.append(f"{quote_and_encode(key)}:{quote_and_encode(value)}")
+                query_parts.append(f"{quote_and_encode(key)}:{contains_query(value)}")
                 # Try to add a simple regex filter, if we look for a string.
                 # This will reduce the resource consumption of the query on
                 # the server side (and for our 'exact' matching below).
                 if exact_text and isinstance(value, str):
-                    regex_query = f"^{re.escape(value)}$"
+                    regex_query = f"^{to_regex(value)}$"
                     beets_query = (
                         f"{quote_and_encode(key)}::{quote_and_encode(regex_query)}"
                     )
