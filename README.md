@@ -48,38 +48,6 @@ connect to `hostname`. If `hostname` is `127.0.0.1`, only clients on the same
 host as Beets can show album art. Beets serves only the art file that it stores
 for each album.
 
-### Proxy configuration for OGG files (optional)
-
-In case you use a Beets version older than 1.6.1, you may need to configure
-an HTTP reverse-proxy server in front of the Beets web plugin (not Mopidy)
-because `it does not handle HTTP "Range" requests properly
-<https://github.com/beetbox/beets/pull/5057>`_.
-
-If you don't apply this workaround, Mopidy may not be able to stream/play
-large audio files and/or does not allow you to seek.
-The is the case for OGG files in particular.
-
-The following Nginx configuration snippet is sufficient:
-
-```
-server {
-    listen 127.0.0.1:8338;
-    root /usr/share/beets/beetsplug/web;
-    server_name beets.local;
-    location / {
-        proxy_pass http://localhost:8337;
-        # this statement forces Nginx to emulate "Range" responses
-        proxy_force_ranges on;
-        # Hide Range header from beets/flask, preventing range handling
-        proxy_set_header "Range" "";
-    }
-}
-```
-
-Now you should change the Mopidy configuration accordingly to point to the
-Nginx port above instead of the Beets port. Afterwards Mopidy will be able to
-play file formats that require seeking.
-
 
 ## Usage
 
