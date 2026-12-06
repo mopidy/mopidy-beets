@@ -5,7 +5,7 @@ import re
 from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from mopidy import backend
-from mopidy.models import Ref, SearchResult, Track
+from mopidy.models import Image, Ref, SearchResult, Track
 from mopidy.types import DistinctField, Query, QueryValue, SearchField, Uri
 
 from mopidy_beets.browsers.albums import (
@@ -203,6 +203,34 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             tracks = []
         # remove occourences of None
         return [t for t in tracks if t]
+
+    @override
+    def get_images(self, uris: Iterable[Uri]) -> dict[Uri, list[Image]]:
+        result: dict[Uri, list[Image]] = {}
+        for uri in uris:
+            album_id = self._get_album_id(uri)
+            if album_id is None:
+                continue
+            if art_url := self.remote.get_album_art_url(album_id):
+                result[uri] = [Image(uri=art_url)]
+        return result
+
+    def _get_album_id(self, uri: Uri) -> int | None:
+        assert self.root_directory  # noqa: S101
+        path, item_id = parse_uri(uri, uri_prefix=self.root_directory.uri)
+        if not isinstance(item_id, int):
+            logger.debug("Beets - no images for URI: %s", uri)
+            return None
+        if path == "album":
+            return item_id
+        if path == "track":
+            track = self.remote.get_track(item_id)
+            if track is None or track.album is None or track.album.uri is None:
+                return None
+            _, album_id = parse_uri(track.album.uri)
+            return album_id if isinstance(album_id, int) else None
+        logger.debug("Beets - no images for URI: %s", uri)
+        return None
 
     @override
     def get_distinct(

@@ -288,8 +288,8 @@ class BeetsRemoteClient:
     def get_track_stream_url(self, track_id: str) -> Uri:
         return Uri(f"{self.api_endpoint}/item/{track_id}/file")
 
-    @cache(ctl=32)
-    def get_album_art_url(self, album_id: str) -> Uri | None:
+    @cache(ctl=128)
+    def get_album_art_url(self, album_id: int) -> Uri | None:
         # Sadly we cannot determine, if the Beets library really contains album
         # art. Thus we need to ask for it and check the status code.
         url = f"{self.api_endpoint}/album/{album_id}/art"

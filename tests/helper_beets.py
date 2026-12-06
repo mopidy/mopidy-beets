@@ -1,6 +1,8 @@
+import os
 import random
 import threading
 import time
+from pathlib import Path
 from typing import NamedTuple
 
 import beets.test._common
@@ -24,6 +26,7 @@ class BeetsAlbum(NamedTuple):
     tracks: list
     genre: str = ""
     year: int = 0
+    artpath: Path | None = None
 
 
 # Manipulate beets's ressource path before any action wants to access these files.
@@ -103,4 +106,7 @@ def populate_beets_library(library: BeetsLibrary, albums: list[BeetsAlbum]) -> N
             # Modern Beets tracks genres on albums as a multi-valued list;
             # populate it so browsing by genre finds the album.
             beets_album["genres"] = [album.genre]
+            beets_album.store()
+        if album.artpath:
+            beets_album.artpath = os.fsencode(album.artpath)
             beets_album.store()

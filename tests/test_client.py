@@ -2,9 +2,13 @@ import logging
 from collections.abc import Iterator
 from typing import Any
 
+import httpx
 import pytest
+from mopidy.config import ProxyConfig
+from pytest_httpx import HTTPXMock
 
 from mopidy_beets.actor import BeetsBackend
+from mopidy_beets.client import BeetsRemoteClient
 
 from .helper_beets import BeetsAlbum, BeetsLibrary, BeetsTrack, populate_beets_library
 
@@ -103,3 +107,13 @@ def test_search_with_colon(
 ):
     result = backend.library.search({field: [value]}, exact=exact)
     assert [track.name for track in result.tracks] == ["Title-3"]
+
+
+def test_get_album_art_url_with_connection_error(httpx_mock: HTTPXMock):
+    httpx_mock.add_exception(httpx.ConnectError("Connection refused"))
+    proxy_config = ProxyConfig(
+        scheme=None, hostname=None, port=None, username=None, password=None
+    )
+    client = BeetsRemoteClient("http://beets.example", proxy_config)
+
+    assert client.get_album_art_url(1) is None
