@@ -1,7 +1,6 @@
-from . import MopidyBeetsTest
+from mopidy_beets.actor import BeetsBackend
 
 
-class LibraryTest(MopidyBeetsTest):
-    def test_invalid_uri(self):
-        refs = self.backend.library.lookup("beets:invalid_uri")
-        assert refs == []
+def test_invalid_uri(backend: BeetsBackend):
+    refs = backend.library.lookup("beets:invalid_uri")
+    assert refs == []
