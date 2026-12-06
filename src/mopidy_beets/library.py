@@ -95,7 +95,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             ):
                 if item_id is None:
                     return browser.get_toplevel()
-                return browser.get_directory(item_id)
+                return browser.get_directory(str(item_id))
         logger.error("Beets - Invalid browse URI: %s / %s", uri, path)
         return []
 
