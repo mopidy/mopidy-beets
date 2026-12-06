@@ -84,7 +84,7 @@ class BeetsRemoteClient:
             f"{mopidy_beets.Extension.dist_name}/{mopidy_beets.Extension.version}"
         )
         if proxy := httpclient.format_proxy(proxy_config):
-            session.proxies.update({"http": proxy, "https": proxy})  # pyright: ignore[reportCallIssue]
+            session.proxies.update({"http": proxy, "https": proxy})
         return session
 
     @cache()
