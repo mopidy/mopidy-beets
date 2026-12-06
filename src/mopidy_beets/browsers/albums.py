@@ -13,7 +13,7 @@ class AlbumsCategoryBrowser(GenericBrowserBase):
     sort_fields: ClassVar[tuple[str, ...]]
 
     def get_toplevel(self) -> list[Ref]:
-        keys = self.api.get_sorted_unique_album_attributes(self.field)
+        keys = self.api.get_unique_album_attributes(self.field)
         return [
             Ref.directory(
                 name=str(k),

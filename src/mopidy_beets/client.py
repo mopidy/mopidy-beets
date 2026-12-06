@@ -146,21 +146,19 @@ class BeetsRemoteClient:
         exact_text: bool,
         sort_fields: Iterable[str],
     ) -> list[dict[str, Any]]:
-        """The beets web-api accepts queries like:
-            /item/query/album_id:183/track:2
-            /item/query/album:Foo
-            /album/query/track_no:12/year+/month+
-        Text-based matches (e.g. 'album' or 'artist') are case-independent
-        'is in' matches. Thus we need to filter the result, since we want
-        exact matches.
+        """Query the Beets web API for items or albums.
 
-        @param attributes: attributes to be matched
-        @type attribute: list of key/value pairs or strings
-        @param exact_text: True for exact matches, False for
-                           case-insensitive 'is in' matches (only relevant
-                           for text values - not integers)
-        @param sort_fields: fieldnames, each followed by '+' or '-'
-        @rtype: list of json datasets describing tracks or albums
+        Args:
+            base_path: `/item` or `/album`.
+            attributes: The values to match. A `(field, value)` pair matches
+                one field. A string matches any field.
+            exact_text: Match text values exactly. Else, text values match as
+                case-insensitive substrings.
+            sort_fields: Beets field names, each followed by `+` for ascending
+                or `-` for descending order.
+
+        Returns:
+            The JSON objects of the matching items or albums.
         """
         # assemble the query string
         query_parts = []
@@ -248,12 +246,12 @@ class BeetsRemoteClient:
 
     @cache()
     def get_artists(self) -> list[str]:
-        """returns all artists of one or more tracks"""
+        """Return the sorted names of all track artists, without empty names."""
         if (result := self._get("/artist/")) is None:
             return []
         return [name for name in sorted(result["artist_names"]) if name]
 
-    def get_sorted_unique_track_attributes(self, field: DistinctField) -> set[str]:
+    def get_unique_track_attributes(self, field: DistinctField) -> set[str]:
         beets_field = {
             # Mopidy 4.x gives the track name as "track". In Beets, "track" is
             # the track number.
@@ -261,27 +259,28 @@ class BeetsRemoteClient:
             # Mopidy 5.0 gives the track name as "track_name".
             "track_name": "title",
         }.get(field, field)
-        sort_field = {"albumartist": "albumartist_sort"}.get(beets_field, beets_field)
-        return self._get_unique_attribute_values("/item", beets_field, sort_field)
+        return self._get_unique_attribute_values("/item", beets_field)
 
-    def get_sorted_unique_album_attributes(self, field: str) -> set[str]:
+    def get_unique_album_attributes(self, field: str) -> set[str]:
         # Modern Beets exposes the multi-valued "genres" on albums (singular
         # "genre" was removed after the 2.x series); fall through to the
         # plural key so both /album/values/... and the legacy fallback work.
         field = {"genre": "genres"}.get(field, field)
-        sort_field = {"albumartist": "albumartist_sort"}.get(field, field)
-        return self._get_unique_attribute_values("/album", field, sort_field)
+        return self._get_unique_attribute_values("/album", field)
 
     @cache(ctl=32)
     def _get_unique_attribute_values(
         self,
         base_url: str,
         field: str,
-        sort_field: str,
     ) -> set[str]:
-        """Returns all artists, genres, ... of tracks or albums"""
+        """Return the distinct values of a field for all items or albums.
+
+        Args:
+            base_url: `/item` or `/album`.
+        """
         result = self._get(
-            f"{base_url}/values/{field}?sort_key={sort_field}",
+            f"{base_url}/values/{field}",
             raise_not_found=True,
         )
         return set(result["values"]) if result else set()
