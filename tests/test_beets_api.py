@@ -65,3 +65,11 @@ class LookupTest(BeetsAPILibraryTest):
             with self.subTest(field=field):
                 result = self.backend.library.get_distinct(field)
                 assert result == {"Title-1", "Title-2", "Title-3"}
+
+    def test_search_any_with_int_value(self):
+        result = self.backend.library.search({"any": [2]})
+        assert result.uri == "beets:search-2"
+
+    def test_search_with_iterator_values(self):
+        result = self.backend.library.search({"any": iter(["x"])})
+        assert result.uri == "beets:search-x"

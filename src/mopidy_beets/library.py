@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from mopidy import backend
 from mopidy.models import Ref, SearchResult, Track
-from mopidy.types import DistinctField, Query, SearchField, Uri
+from mopidy.types import DistinctField, Query, QueryValue, SearchField, Uri
 
 from mopidy_beets.browsers.albums import (
     AlbumsByArtistBrowser,
@@ -70,7 +70,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         if uri == self.root_directory.uri:
             # top level - show the categories
             refs = [browser.ref for browser in self.category_browsers]
-            refs.sort(key=lambda item: item.name)
+            refs.sort(key=lambda item: item.name or "")
             return refs
         if path == "album":
             # show an album
@@ -95,7 +95,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             ):
                 if item_id is None:
                     return browser.get_toplevel()
-                return browser.get_directory(item_id)
+                return browser.get_directory(str(item_id))
         logger.error("Beets - Invalid browse URI: %s / %s", uri, path)
         return []
 
@@ -108,13 +108,14 @@ class BeetsLibraryProvider(backend.LibraryProvider):
     ) -> SearchResult:
         # TODO: restrict the result to 'uris'
         logger.debug('Beets Query (exact=%s) within "%s": %s', exact, uris, query)
-        self._validate_query(query)
-        search_list = []
-        for field, values in query.items():
+        search_query = {field: list(values) for field, values in query.items()}
+        self._validate_query(search_query)
+        search_list: list[str | tuple[str, str | int]] = []
+        for field, values in search_query.items():
             for val in values:
                 # missing / unsupported fields: uri, performer
                 if field == "any":
-                    search_list.append(val)
+                    search_list.append(str(val))
                 elif field == "album":
                     search_list.append(("album", val))
                 elif field == "artist":
@@ -212,7 +213,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         logger.debug("Beets distinct query: %s (uri=%s)", field, query)
         return self.remote.get_sorted_unique_track_attributes(field)
 
-    def _validate_query(self, query: Query[SearchField]) -> None:
+    def _validate_query(self, query: dict[SearchField, list[QueryValue]]) -> None:
         for values in query.values():
             if not values:
                 msg = "Missing query"

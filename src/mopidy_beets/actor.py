@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 class BeetsBackend(pykka.ThreadingActor, backend.Backend):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("beets")]
 
-    @override
     def __init__(self, *, config: Config, audio: AudioProxy) -> None:
         super().__init__(config=config, audio=audio)
 
