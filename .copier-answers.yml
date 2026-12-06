@@ -1,8 +1,9 @@
-_commit: v2.5.0
+_commit: v2.6.0
 _src_path: https://github.com/mopidy/mopidy-ext-template.git
 author_email: devel@sumpfralle.de
 author_full_name: Lars Kruse
 dist_name: mopidy-beets
 ext_name: beets
 github_username: mopidy
-short_description: Mopidy extension for playing music from a Beets library, through the Beets web plugin
+short_description: Mopidy extension for playing music from a Beets library, through
+    the Beets web plugin
