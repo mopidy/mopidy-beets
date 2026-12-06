@@ -37,13 +37,18 @@ def _apply_beets_mapping[T](
     mapping: Mapping[str, str | Callable[[dict[str, Any]], Any] | None],
     data: dict[str, Any],
 ) -> T | None:
-    """evaluate a mapping of target keys and their source keys or callables
+    """Create a Mopidy model from Beets data.
 
-    'target_class' is the Mopidy model to be used for creating the item.
-    'mapping' is a dict of {'target': source}.
-    Here 'source' could be one of the following types:
-        * string: the key for the corresponding value in 'data'
-        * callable: a function with a dict ('data') as its only parameter
+    Args:
+        target_class: The Mopidy model to create.
+        mapping: Model field names mapped to the source of each value: the key
+            of the value in `data`, a function that gets `data` and returns the
+            value, or `None` for no value.
+        data: The Beets JSON object.
+
+    Returns:
+        The model, or `None` if no field has a value. Fields with a false value,
+        such as `None`, `""` or `0`, are left out.
     """
     kwargs: dict[str, Any] = {}
     for key, map_value in mapping.items():
@@ -64,10 +69,10 @@ def _filter_none[T](values: Iterable[T | None]) -> list[T]:
 
 
 def _parse_names(data: dict[str, Any], list_key: str, single_key: str) -> list[str]:
-    """Return the names in a multi-valued field.
+    """Return the non-empty names in a multi-valued field.
 
-    Beets 2.13 and later have list fields such as 'composers'. Older Beets
-    versions have a single string field such as 'composer'.
+    Beets 2.13 and later have list fields such as `composers`. Older Beets
+    versions have a single string field such as `composer`.
     """
     names = data.get(list_key)
     if names is None:
@@ -152,22 +157,19 @@ def parse_uri(
     uri: Uri,
     uri_prefix: str | None = None,
 ) -> tuple[str | None, str | int | None]:
-    """Split a URI into an optional prefix and a value.
+    """Split a URI into a path and an ID.
 
-    The format of a uri is similar to this:
-        beets:library:album;Foo%20Bar
-    (note the ampersand separating the value from the path)
+    The URL-encoded ID comes after a semicolon. For example, with the prefix
+    `beets:library`, the URI `beets:library:album;42` gives `("album", 42)`.
 
-    uri_prefix (optional):
-        * remove the string from the beginning of uri
-        * the match is valid only if the prefix is separated from the
-          remainder of the URI with a colon, an ampersand or it is equal
-          to the full URI
-        * the function returns 'None' if the uri_prefix cannot be removed
-          (you should consider this an error condition)
+    Args:
+        uri_prefix: A prefix to remove from the path. The URI must be equal to
+            the prefix, or the path must start with the prefix and a colon.
 
-    The result of the function is a tuple of the uri and the id value.
-    In case of an error the result is simply None.
+    Returns:
+        The path and the ID. The ID is `None` if the URI has no ID, and an
+        `int` in track and album URIs. Both are `None` if the prefix does not
+        match, or if a track or album ID is not an integer.
     """
     if ";" in uri:
         result_uri, id_string = uri.split(";", 1)

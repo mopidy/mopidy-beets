@@ -14,18 +14,13 @@ class GenericBrowserBase:
         self.api = api
 
     def get_toplevel(self) -> list[Ref]:
-        """deliver the top level directories or tracks for this browser
-
-        The result is a list of ``mopidy.models.Ref`` objects.
-        Usually this list contains entries like "genre" or other categories.
-        """
+        """Return the categories of this browser, for example one per genre."""
         raise NotImplementedError
 
     def get_directory(self, key: str) -> list[Ref]:
-        """deliver the corresponding sub items for a given category key
+        """Return the content of a category, for example the albums of a genre.
 
-        The result is a list of ``mopidy.models.Ref`` objects.
-        Usually this list contains tracks or albums belonging to the given
-        category 'key'.
+        Args:
+            key: The category from the URI, for example the genre name.
         """
         raise NotImplementedError

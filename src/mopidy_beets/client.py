@@ -146,21 +146,19 @@ class BeetsRemoteClient:
         exact_text: bool,
         sort_fields: Iterable[str],
     ) -> list[dict[str, Any]]:
-        """The beets web-api accepts queries like:
-            /item/query/album_id:183/track:2
-            /item/query/album:Foo
-            /album/query/track_no:12/year+/month+
-        Text-based matches (e.g. 'album' or 'artist') are case-independent
-        'is in' matches. Thus we need to filter the result, since we want
-        exact matches.
+        """Query the Beets web API for items or albums.
 
-        @param attributes: attributes to be matched
-        @type attribute: list of key/value pairs or strings
-        @param exact_text: True for exact matches, False for
-                           case-insensitive 'is in' matches (only relevant
-                           for text values - not integers)
-        @param sort_fields: fieldnames, each followed by '+' or '-'
-        @rtype: list of json datasets describing tracks or albums
+        Args:
+            base_path: `/item` or `/album`.
+            attributes: The values to match. A `(field, value)` pair matches
+                one field. A string matches any field.
+            exact_text: Match text values exactly. Else, text values match as
+                case-insensitive substrings.
+            sort_fields: Beets field names, each followed by `+` for ascending
+                or `-` for descending order.
+
+        Returns:
+            The JSON objects of the matching items or albums.
         """
         # assemble the query string
         query_parts = []
@@ -248,7 +246,7 @@ class BeetsRemoteClient:
 
     @cache()
     def get_artists(self) -> list[str]:
-        """returns all artists of one or more tracks"""
+        """Return the sorted names of all track artists, without empty names."""
         if (result := self._get("/artist/")) is None:
             return []
         return [name for name in sorted(result["artist_names"]) if name]
@@ -279,7 +277,11 @@ class BeetsRemoteClient:
         field: str,
         sort_field: str,
     ) -> set[str]:
-        """Returns all artists, genres, ... of tracks or albums"""
+        """Return the distinct values of a field for all items or albums.
+
+        Args:
+            base_url: `/item` or `/album`.
+        """
         result = self._get(
             f"{base_url}/values/{field}?sort_key={sort_field}",
             raise_not_found=True,
