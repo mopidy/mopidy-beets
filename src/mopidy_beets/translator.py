@@ -16,20 +16,19 @@ logger = logging.getLogger(__name__)
 
 
 def parse_date(data: dict[str, Any]) -> str | None:
-    # use 'original' dates if possible
-    if "original_year" in data:
-        day = data.get("original_day")
-        month = data.get("original_month")
-        year = data.get("original_year")
-    elif "year" in data:
-        day = data.get("day")
-        month = data.get("month")
-        year = data.get("year")
-    else:
+    # Beets stores unknown date parts as 0 or null.
+    # Use the 'original' date if it is known.
+    prefix = "original_" if data.get("original_year") else ""
+    year = data.get(f"{prefix}year")
+    month = data.get(f"{prefix}month")
+    day = data.get(f"{prefix}day")
+    if not year:
         return None
-    # mopidy accepts dates as 'YYYY' or 'YYYY-MM-DD'
-    if day is not None and month is not None:
+    # mopidy accepts dates as 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'
+    if month and day:
         return f"{year:04d}-{month:02d}-{day:02d}"
+    if month:
+        return f"{year:04d}-{month:02d}"
     return f"{year:04d}"
 
 
@@ -64,8 +63,26 @@ def _filter_none[T](values: Iterable[T | None]) -> list[T]:
     return [value for value in values if value is not None]
 
 
+def _parse_names(data: dict[str, Any], list_key: str, single_key: str) -> list[str]:
+    """Return the names in a multi-valued field.
+
+    Beets 2.13 and later have list fields such as 'composers'. Older Beets
+    versions have a single string field such as 'composer'.
+    """
+    names = data.get(list_key)
+    if names is None:
+        names = [data.get(single_key)]
+    return [name for name in names if name]
+
+
+def _make_artist(name: str) -> Artist:
+    return Artist(uri=assemble_uri("beets:library:artist", id_value=name), name=name)
+
+
 def parse_artist(data: dict[str, Any], name_keyword: str) -> Artist | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Artist
+    if not data.get(name_keyword):
+        return None
     mapping = {
         "uri": lambda d: assemble_uri("beets:library:artist", id_value=d[name_keyword]),
         "name": name_keyword,
@@ -86,6 +103,8 @@ def parse_album(data: dict[str, Any], _api: BeetsRemoteClient) -> Album | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Album
     # The order of items is based on the above documentation.
     # Attributes without corresponding Beets data are mapped to 'None'.
+    if data.get("id") is None:
+        return None
     mapping = {
         "uri": lambda d: assemble_uri("beets:library:album", id_value=d["id"]),
         "name": "album",
@@ -102,6 +121,8 @@ def parse_track(data: dict[str, Any], api: BeetsRemoteClient) -> Track | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Track
     # The order of items is based on the above documentation.
     # Attributes without corresponding Beets data are mapped to 'None'.
+    if data.get("id") is None:
+        return None
     mapping = {
         "uri": lambda d: f"beets:library:track;{d['id']}",
         "name": "title",
@@ -109,17 +130,20 @@ def parse_track(data: dict[str, Any], api: BeetsRemoteClient) -> Track | None:
         "album": lambda d, api=api: (
             api.get_album(d["album_id"]) if d.get("album_id") else None
         ),
-        "composers": lambda d: _filter_none([parse_artist(d, "composer")]),
+        "composers": lambda d: [
+            _make_artist(name) for name in _parse_names(d, "composers", "composer")
+        ],
         "performers": None,
-        "genre": "genre",
+        # Mopidy tracks have one genre, so use the first one.
+        "genre": lambda d: next(iter(_parse_names(d, "genres", "genre")), None),
         "track_no": "track",
         "disc_no": "disc",
         "date": parse_date,
-        "length": lambda d: int(d.get("length", 0) * 1000),
-        "bitrate": lambda d: int(d.get("bitrate", 0) / 1000),
+        "length": lambda d: int((d.get("length") or 0) * 1000),
+        "bitrate": lambda d: int((d.get("bitrate") or 0) / 1000),
         "comment": "comments",
         "musicbrainz_id": "mb_trackid",
-        "last_modified": lambda d: int(d.get("mtime", 0)),
+        "last_modified": lambda d: int(d.get("mtime") or 0),
     }
     return _apply_beets_mapping(Track, mapping, data)
 
