@@ -70,7 +70,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         if uri == self.root_directory.uri:
             # top level - show the categories
             refs = [browser.ref for browser in self.category_browsers]
-            refs.sort(key=lambda item: item.name)
+            refs.sort(key=lambda item: item.name or "")
             return refs
         if path == "album":
             # show an album
