@@ -183,7 +183,7 @@ def parse_uri(
             result_uri = result_uri[len(uri_prefix) + 1 :]
         else:
             # this prefix cannot be split
-            logger.info("Failed to remove URI prefix (%s): %s", uri_prefix, uri)
+            logger.debug(f"Failed to remove URI prefix {uri_prefix!r} from {uri!r}")
             return None, None
     if id_string is not None:
         id_value = urllib.parse.unquote(id_string)
@@ -192,7 +192,7 @@ def parse_uri(
             try:
                 id_value = int(id_value)
             except ValueError:
-                logger.info("Failed to parse integer ID from uri: %s", uri)
+                logger.debug(f"Failed to parse integer ID from {uri!r}")
                 return None, None
     else:
         id_value = None

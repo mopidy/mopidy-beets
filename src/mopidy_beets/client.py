@@ -76,7 +76,7 @@ class BeetsRemoteClient:
         self._request_timeout = request_timeout
         self._client = client or self._get_client(proxy_config)
         self.api_endpoint = endpoint
-        logger.info("Configured for Beets remote library %s", endpoint)
+        logger.info(f"Using Beets web API at {endpoint}")
 
     def _get_client(self, proxy_config: ProxyConfig) -> httpx.Client:
         dist_name = mopidy_beets.Extension.dist_name
@@ -205,7 +205,7 @@ class BeetsRemoteClient:
                     beets_query = (
                         f"{urllib.parse.quote(key)}::{urllib.parse.quote(regex_query)}"
                     )
-                    logger.debug(f"Beets - regular expression query: {beets_query}")
+                    logger.debug(f"Using regular expression query: {beets_query}")
                     query_parts.append(beets_query)
                 else:
                     # in all other cases: use non-regex matching (if requested)
@@ -215,11 +215,10 @@ class BeetsRemoteClient:
             if (len(sort_field) > 1) and (sort_field[-1] in ("-", "+")):
                 query_parts.append(urllib.parse.quote(sort_field))
             else:
-                logger.info("Beets - invalid sorting field ignore: %s", sort_field)
+                logger.debug(f"Ignoring invalid sort field: {sort_field!r}")
         query_string = "/".join(query_parts)
         query_url = f"{base_path}/query/{query_string}"
 
-        logger.debug("Beets query: %s", query_url)
         if (result := self._get(query_url)) is None:
             return []
         items = result["results"]
@@ -301,17 +300,14 @@ class BeetsRemoteClient:
 
     def _get(self, url: str, *, raise_not_found: bool = False) -> dict[str, Any] | None:
         url = self.api_endpoint + url
-        logger.debug(f"Beets - requesting {url}")
         try:
             req = self._client.get(url, timeout=self._request_timeout)
         except httpx.HTTPError as e:
-            logger.error(f"Beets - Request {url}, failed with error {e}")  # noqa: TRY400
+            logger.error(f"Beets web API request {url} failed: {e}")  # noqa: TRY400
             return None
         if req.status_code != HTTPStatus.OK:
             logger.error(
-                "Beets - Request %s, failed with status code %s",
-                url,
-                req.status_code,
+                f"Beets web API request {url} failed with status code {req.status_code}"
             )
             if (req.status_code == HTTPStatus.NOT_FOUND) and raise_not_found:
                 # sometimes we need to distinguish empty and 'not found'
@@ -330,7 +326,7 @@ class BeetsRemoteClient:
                 if album := parse_album(dataset, self):
                     albums.append(album)
             except (ValueError, KeyError) as exc:
-                logger.info(f"Beets - Failed to parse album data: {exc}")
+                logger.warning(f"Skipping Beets album that failed to parse: {exc}")
         return [album for album in albums if album]
 
     def _parse_multiple_tracks(
@@ -343,5 +339,5 @@ class BeetsRemoteClient:
                 if track := parse_track(dataset, self):
                     tracks.append(track)
             except (ValueError, KeyError) as exc:
-                logger.info(f"Beets - Failed to parse track data: {exc}")
+                logger.warning(f"Skipping Beets track that failed to parse: {exc}")
         return [track for track in tracks if track]
