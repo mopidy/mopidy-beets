@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from mopidy import backend
 from mopidy.models import Ref, SearchResult, Track
-from mopidy.types import DistinctField, Query, SearchField, Uri
+from mopidy.types import DistinctField, Query, QueryValue, SearchField, Uri
 
 from mopidy_beets.browsers.albums import (
     AlbumsByArtistBrowser,
@@ -108,9 +108,10 @@ class BeetsLibraryProvider(backend.LibraryProvider):
     ) -> SearchResult:
         # TODO: restrict the result to 'uris'
         logger.debug('Beets Query (exact=%s) within "%s": %s', exact, uris, query)
-        self._validate_query(query)
+        search_query = {field: list(values) for field, values in query.items()}
+        self._validate_query(search_query)
         search_list: list[str | tuple[str, str | int]] = []
-        for field, values in query.items():
+        for field, values in search_query.items():
             for val in values:
                 # missing / unsupported fields: uri, performer
                 if field == "any":
@@ -212,7 +213,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         logger.debug("Beets distinct query: %s (uri=%s)", field, query)
         return self.remote.get_sorted_unique_track_attributes(field)
 
-    def _validate_query(self, query: Query[SearchField]) -> None:
+    def _validate_query(self, query: dict[SearchField, list[QueryValue]]) -> None:
         for values in query.values():
             if not values:
                 msg = "Missing query"
