@@ -166,44 +166,46 @@ class BeetsRemoteClient:
         query_parts = []
         # only used for 'exact_text'
         exact_query_list = []
-
-        def quote_and_encode(text: str | float) -> str:
-            if isinstance(text, (int, float)):
-                text = str(text)
-            # Escape colons. The beets web API uses the colon to separate
-            # field name and search term.
-            text = text.replace(":", r"\:")
-            # quoting for the query string
-            return urllib.parse.quote(text)
+        # texts that the query matches only in parts
+        contains_list = []
 
         # The beets web API splits the query path at each slash, also if the
         # slash is URL-encoded. In terms without "::", it reads a backslash as
-        # a slash. Regex terms need a regex escape for the slash.
+        # a slash.
         def contains_query(text: str | float) -> str:
-            if isinstance(text, str):
-                text = text.replace("/", "\\")
-            return quote_and_encode(text)
+            return urllib.parse.quote(str(text).replace("/", "\\"))
 
+        # In regex terms, the beets web API does not change backslashes.
+        # Beets reads the colon as the separator of field name and term.
         def to_regex(text: str) -> str:
-            return re.escape(text).replace("/", r"\x2f")
+            return re.escape(text).replace("/", r"\x2f").replace(":", r"\x3a")
 
         for attribute in attributes:
             if isinstance(attribute, str):
-                query_parts.append(contains_query(attribute))
+                # Beets reads a first word that ends with a colon as a field
+                # name, and the beets web API has no escape for the colon.
+                # Search for the parts between the colons in place.
+                query_parts.extend(
+                    contains_query(part)
+                    for part in attribute.split(":")
+                    if part.strip()
+                )
+                if ":" in attribute:
+                    contains_list.append(attribute.lower())
                 exact_query_list.append((None, attribute))
             else:
                 # the beets API accepts upper and lower case, but always
                 # returns lower case attributes
                 key = attribute[0].lower()
                 value = attribute[1]
-                query_parts.append(f"{quote_and_encode(key)}:{contains_query(value)}")
+                query_parts.append(f"{urllib.parse.quote(key)}:{contains_query(value)}")
                 # Try to add a simple regex filter, if we look for a string.
                 # This will reduce the resource consumption of the query on
                 # the server side (and for our 'exact' matching below).
                 if exact_text and isinstance(value, str):
                     regex_query = f"^{to_regex(value)}$"
                     beets_query = (
-                        f"{quote_and_encode(key)}::{quote_and_encode(regex_query)}"
+                        f"{urllib.parse.quote(key)}::{urllib.parse.quote(regex_query)}"
                     )
                     logger.debug(f"Beets - regular expression query: {beets_query}")
                     query_parts.append(beets_query)
@@ -213,7 +215,7 @@ class BeetsRemoteClient:
         # add sorting fields
         for sort_field in sort_fields or []:
             if (len(sort_field) > 1) and (sort_field[-1] in ("-", "+")):
-                query_parts.append(quote_and_encode(sort_field))
+                query_parts.append(urllib.parse.quote(sort_field))
             else:
                 logger.info("Beets - invalid sorting field ignore: %s", sort_field)
         query_string = "/".join(query_parts)
@@ -223,6 +225,15 @@ class BeetsRemoteClient:
         if (result := self._get(query_url)) is None:
             return []
         items = result["results"]
+        for text in contains_list:
+            items = [
+                item
+                for item in items
+                if any(
+                    isinstance(value, str) and text in value.lower()
+                    for value in item.values()
+                )
+            ]
         if exact_text:
             # verify that text attributes do not just test 'is in', but match
             # equality
