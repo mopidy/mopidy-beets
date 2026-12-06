@@ -39,5 +39,5 @@ class BeetsPlaybackProvider(backend.PlaybackProvider):
     @override
     def translate_uri(self, uri: Uri) -> Uri | None:
         track_id = uri.split(";")[1]
-        logger.debug(f"Getting info for track {uri} with id {track_id}")
+        logger.debug(f"Getting stream URL for {uri}")
         return self.backend.beets_api.get_track_stream_url(track_id)

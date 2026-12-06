@@ -61,11 +61,11 @@ class BeetsLibraryProvider(backend.LibraryProvider):
 
     @override
     def browse(self, uri: Uri) -> list[Ref]:  # noqa: PLR0911
-        logger.debug("Browsing Beets at: %s", uri)
+        logger.debug(f"Browsing {uri}")
         assert self.root_directory  # noqa: S101
         path, item_id = parse_uri(uri, uri_prefix=self.root_directory.uri)
         if path is None:
-            logger.error("Beets - failed to parse uri: %s", uri)
+            logger.info(f"Failed to browse {uri!r}: Invalid URI")
             return []
         if uri == self.root_directory.uri:
             # top level - show the categories
@@ -79,7 +79,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             try:
                 album_id = int(item_id)
             except ValueError:
-                logger.error(f"Beets - invalid album ID in URI: {uri}")  # noqa: TRY400
+                logger.info(f"Failed to browse {uri!r}: Invalid album ID")
                 return []
             tracks = self.remote.get_tracks_by(
                 [("album_id", album_id)],
@@ -96,7 +96,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
                 if item_id is None:
                     return browser.get_toplevel()
                 return browser.get_directory(str(item_id))
-        logger.error("Beets - Invalid browse URI: %s / %s", uri, path)
+        logger.info(f"Failed to browse {uri!r}: Unknown URI type")
         return []
 
     @override
@@ -107,7 +107,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         exact: bool = False,
     ) -> SearchResult:
         # TODO: restrict the result to 'uris'
-        logger.debug('Beets Query (exact=%s) within "%s": %s', exact, uris, query)
+        logger.debug(f"Searching for {query} (exact={exact}, uris={uris})")
         search_query = {field: list(values) for field, values in query.items()}
         self._validate_query(search_query)
         search_list: list[str | tuple[str, str | int]] = []
@@ -144,14 +144,13 @@ class BeetsLibraryProvider(backend.LibraryProvider):
                                 search_list.append((key, int(value)))
                     else:
                         logger.info(
-                            "Beets search: ignoring unknown date format (%s). "
-                            'It should be "YYYY", "YYYY-MM" or "YYYY-MM-DD".',
-                            val,
+                            f"Ignoring date {val!r} in Beets search: "
+                            "Use the format YYYY, YYYY-MM, or YYYY-MM-DD"
                         )
                 else:
-                    logger.info("Beets: ignoring unknown query key: %s", field)
+                    logger.debug(f"Ignoring unsupported search field: {field!r}")
                     break
-        logger.debug("Beets search query: %s", search_list)
+        logger.debug(f"Beets query: {search_list}")
         tracks = self.remote.get_tracks_by(
             search_list,
             exact_text=exact,
@@ -170,11 +169,11 @@ class BeetsLibraryProvider(backend.LibraryProvider):
 
     @override
     def lookup(self, uri: Uri) -> list[Track]:
-        logger.debug("Beets lookup: %s", uri)
+        logger.debug(f"Looking up {uri}")
         assert self.root_directory  # noqa: S101
         path, item_id = parse_uri(uri, uri_prefix=self.root_directory.uri)
         if item_id is None:
-            logger.info(f"Unknown item ID in Beets lookup URI: {uri}")
+            logger.info(f"Failed to look up {uri!r}: Invalid item ID")
             return []
         if path == "track":
             tracks = [self.remote.get_track(item_id)]
@@ -199,7 +198,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             tracks = list(set(artist_tracks + composer_tracks))
             tracks.sort(key=lambda t: (t.date or 0, t.disc_no or 0, t.track_no or 0))
         else:
-            logger.info("Unknown Beets lookup URI: %s", uri)
+            logger.info(f"Failed to look up {uri!r}: Unknown URI type")
             tracks = []
         # remove occourences of None
         return [t for t in tracks if t]
@@ -219,7 +218,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         assert self.root_directory  # noqa: S101
         path, item_id = parse_uri(uri, uri_prefix=self.root_directory.uri)
         if not isinstance(item_id, int):
-            logger.debug("Beets - no images for URI: %s", uri)
+            logger.debug(f"No images for {uri}")
             return None
         if path == "album":
             return item_id
@@ -229,7 +228,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
                 return None
             _, album_id = parse_uri(track.album.uri)
             return album_id if isinstance(album_id, int) else None
-        logger.debug("Beets - no images for URI: %s", uri)
+        logger.debug(f"No images for {uri}")
         return None
 
     @override
@@ -238,7 +237,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         field: DistinctField,
         query: Query[SearchField] | None = None,
     ) -> set[str]:
-        logger.debug("Beets distinct query: %s (uri=%s)", field, query)
+        logger.debug(f"Getting distinct {field} (query={query})")
         return self.remote.get_unique_track_attributes(field)
 
     def _validate_query(self, query: dict[SearchField, list[QueryValue]]) -> None:
