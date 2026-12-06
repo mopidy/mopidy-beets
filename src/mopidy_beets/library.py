@@ -211,7 +211,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
         query: Query[SearchField] | None = None,
     ) -> set[str]:
         logger.debug("Beets distinct query: %s (uri=%s)", field, query)
-        return self.remote.get_sorted_unique_track_attributes(field)
+        return self.remote.get_unique_track_attributes(field)
 
     def _validate_query(self, query: dict[SearchField, list[QueryValue]]) -> None:
         for values in query.values():

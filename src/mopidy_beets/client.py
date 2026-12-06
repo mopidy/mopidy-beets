@@ -251,7 +251,7 @@ class BeetsRemoteClient:
             return []
         return [name for name in sorted(result["artist_names"]) if name]
 
-    def get_sorted_unique_track_attributes(self, field: DistinctField) -> set[str]:
+    def get_unique_track_attributes(self, field: DistinctField) -> set[str]:
         beets_field = {
             # Mopidy 4.x gives the track name as "track". In Beets, "track" is
             # the track number.
@@ -259,23 +259,20 @@ class BeetsRemoteClient:
             # Mopidy 5.0 gives the track name as "track_name".
             "track_name": "title",
         }.get(field, field)
-        sort_field = {"albumartist": "albumartist_sort"}.get(beets_field, beets_field)
-        return self._get_unique_attribute_values("/item", beets_field, sort_field)
+        return self._get_unique_attribute_values("/item", beets_field)
 
-    def get_sorted_unique_album_attributes(self, field: str) -> set[str]:
+    def get_unique_album_attributes(self, field: str) -> set[str]:
         # Modern Beets exposes the multi-valued "genres" on albums (singular
         # "genre" was removed after the 2.x series); fall through to the
         # plural key so both /album/values/... and the legacy fallback work.
         field = {"genre": "genres"}.get(field, field)
-        sort_field = {"albumartist": "albumartist_sort"}.get(field, field)
-        return self._get_unique_attribute_values("/album", field, sort_field)
+        return self._get_unique_attribute_values("/album", field)
 
     @cache(ctl=32)
     def _get_unique_attribute_values(
         self,
         base_url: str,
         field: str,
-        sort_field: str,
     ) -> set[str]:
         """Return the distinct values of a field for all items or albums.
 
@@ -283,7 +280,7 @@ class BeetsRemoteClient:
             base_url: `/item` or `/album`.
         """
         result = self._get(
-            f"{base_url}/values/{field}?sort_key={sort_field}",
+            f"{base_url}/values/{field}",
             raise_not_found=True,
         )
         return set(result["values"]) if result else set()
