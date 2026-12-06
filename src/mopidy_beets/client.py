@@ -4,15 +4,14 @@ import logging
 import re
 import time
 import urllib.parse
-import urllib.request
 from http import HTTPStatus
+from importlib.metadata import version
 from typing import TYPE_CHECKING, Any
 
-import requests
+import httpx
 from mopidy import httpclient
 from mopidy.models import Album, Track
 from mopidy.types import DistinctField, Uri
-from requests.exceptions import RequestException
 
 import mopidy_beets
 from mopidy_beets.translator import parse_album, parse_track
@@ -71,21 +70,22 @@ class BeetsRemoteClient:
         endpoint: str,
         proxy_config: ProxyConfig,
         request_timeout: int = 4,
+        client: httpx.Client | None = None,
     ) -> None:
         super().__init__()
         self._request_timeout = request_timeout
-        self.api = self._get_session(proxy_config)
+        self._client = client or self._get_client(proxy_config)
         self.api_endpoint = endpoint
         logger.info("Configured for Beets remote library %s", endpoint)
 
-    def _get_session(self, proxy_config: ProxyConfig) -> requests.Session:
-        session = requests.Session()
-        session.headers["user-agent"] = httpclient.format_user_agent(
-            f"{mopidy_beets.Extension.dist_name}/{mopidy_beets.Extension.version}"
+    def _get_client(self, proxy_config: ProxyConfig) -> httpx.Client:
+        dist_name = mopidy_beets.Extension.dist_name
+        user_agent = f"{dist_name}/{version(dist_name)}"
+        return httpx.Client(
+            proxy=httpclient.format_proxy(proxy_config),
+            headers={"user-agent": httpclient.format_user_agent(user_agent)},
+            follow_redirects=True,
         )
-        if proxy := httpclient.format_proxy(proxy_config):
-            session.proxies.update({"http": proxy, "https": proxy})
-        return session
 
     @cache()
     def get_tracks(self) -> list[Track]:
@@ -294,19 +294,17 @@ class BeetsRemoteClient:
         # art. Thus we need to ask for it and check the status code.
         url = f"{self.api_endpoint}/album/{album_id}/art"
         try:
-            request = urllib.request.urlopen(url)  # noqa: S310
-        except OSError:
-            # DNS problem or similar
+            response = self._client.head(url, timeout=self._request_timeout)
+        except httpx.HTTPError:
             return None
-        request.close()
-        return Uri(url) if request.getcode() == HTTPStatus.OK else None
+        return Uri(url) if response.status_code == HTTPStatus.OK else None
 
     def _get(self, url: str, *, raise_not_found: bool = False) -> dict[str, Any] | None:
         url = self.api_endpoint + url
         logger.debug(f"Beets - requesting {url}")
         try:
-            req = self.api.get(url, timeout=self._request_timeout)
-        except RequestException as e:
+            req = self._client.get(url, timeout=self._request_timeout)
+        except httpx.HTTPError as e:
             logger.error(f"Beets - Request {url}, failed with error {e}")  # noqa: TRY400
             return None
         if req.status_code != HTTPStatus.OK:

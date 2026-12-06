@@ -14,9 +14,9 @@ classifiers = [
 ]
 dynamic = ["version"]
 dependencies = [
+    "httpx >= 0.28.1",
     "mopidy >= 4.0.0",
     "pykka >= 4.1",
-    "requests >= 2.32",
 ]
 
 [project.urls]
@@ -46,7 +46,6 @@ tests = [
     "flask >= 3.1",
     "pytest >= 8.3",
     "pytest-cov >= 5.0",
-    "responses >= 0.25",
     "werkzeug >= 3.1",
 ]
 typing = ["ty == 1.1.0"]
