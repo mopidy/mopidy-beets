@@ -139,11 +139,11 @@ def parse_track(data: dict[str, Any], api: BeetsRemoteClient) -> Track | None:
         "track_no": "track",
         "disc_no": "disc",
         "date": parse_date,
-        "length": lambda d: int(d.get("length", 0) * 1000),
-        "bitrate": lambda d: int(d.get("bitrate", 0) / 1000),
+        "length": lambda d: int((d.get("length") or 0) * 1000),
+        "bitrate": lambda d: int((d.get("bitrate") or 0) / 1000),
         "comment": "comments",
         "musicbrainz_id": "mb_trackid",
-        "last_modified": lambda d: int(d.get("mtime", 0)),
+        "last_modified": lambda d: int(d.get("mtime") or 0),
     }
     return _apply_beets_mapping(Track, mapping, data)
 

@@ -140,3 +140,29 @@ def test_parse_album_without_id(api: mock.Mock):
 )
 def test_parse_date(fields: dict[str, Any], expected: str | None):
     assert translator.parse_date(fields) == expected
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "attribute", "expected"),
+    [
+        ("length", 123.4567, "length", 123456),
+        ("bitrate", 320000, "bitrate", 320),
+        ("mtime", 1700000000.5, "last_modified", 1700000000),
+    ],
+)
+def test_parse_track_converts_numbers(
+    api: mock.Mock, field: str, value: float, attribute: str, expected: int
+):
+    track = translator.parse_track(make_item(**{field: value}), api)
+
+    assert getattr(track, attribute) == expected
+
+
+def test_parse_track_with_null_numbers(api: mock.Mock):
+    track = translator.parse_track(
+        make_item(length=None, bitrate=None, mtime=None), api
+    )
+
+    assert track.length is None
+    assert track.bitrate is None
+    assert track.last_modified is None
