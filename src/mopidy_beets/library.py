@@ -114,7 +114,7 @@ class BeetsLibraryProvider(backend.LibraryProvider):
             for val in values:
                 # missing / unsupported fields: uri, performer
                 if field == "any":
-                    search_list.append(val)
+                    search_list.append(str(val))
                 elif field == "album":
                     search_list.append(("album", val))
                 elif field == "artist":
