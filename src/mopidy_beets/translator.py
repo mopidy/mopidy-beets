@@ -64,6 +64,22 @@ def _filter_none[T](values: Iterable[T | None]) -> list[T]:
     return [value for value in values if value is not None]
 
 
+def _parse_names(data: dict[str, Any], list_key: str, single_key: str) -> list[str]:
+    """Return the names in a multi-valued field.
+
+    Beets 2.13 and later have list fields such as 'composers'. Older Beets
+    versions have a single string field such as 'composer'.
+    """
+    names = data.get(list_key)
+    if names is None:
+        names = [data.get(single_key)]
+    return [name for name in names if name]
+
+
+def _make_artist(name: str) -> Artist:
+    return Artist(uri=assemble_uri("beets:library:artist", id_value=name), name=name)
+
+
 def parse_artist(data: dict[str, Any], name_keyword: str) -> Artist | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Artist
     mapping = {
@@ -109,9 +125,12 @@ def parse_track(data: dict[str, Any], api: BeetsRemoteClient) -> Track | None:
         "album": lambda d, api=api: (
             api.get_album(d["album_id"]) if d.get("album_id") else None
         ),
-        "composers": lambda d: _filter_none([parse_artist(d, "composer")]),
+        "composers": lambda d: [
+            _make_artist(name) for name in _parse_names(d, "composers", "composer")
+        ],
         "performers": None,
-        "genre": "genre",
+        # Mopidy tracks have one genre, so use the first one.
+        "genre": lambda d: next(iter(_parse_names(d, "genres", "genre")), None),
         "track_no": "track",
         "disc_no": "disc",
         "date": parse_date,
