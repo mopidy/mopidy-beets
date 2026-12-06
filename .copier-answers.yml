@@ -5,5 +5,4 @@ author_full_name: Lars Kruse
 dist_name: mopidy-beets
 ext_name: beets
 github_username: mopidy
-short_description: Mopidy extension for playing music from a music collection managed
-    via Beets
+short_description: Mopidy extension for playing music from a Beets library, through the Beets web plugin
