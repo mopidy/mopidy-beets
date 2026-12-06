@@ -8,7 +8,7 @@ from mopidy.models import Album, Artist, Track
 from mopidy.types import Uri
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable, Mapping
 
     from mopidy_beets.client import BeetsRemoteClient
 
@@ -35,7 +35,7 @@ def parse_date(data: dict[str, Any]) -> str | None:
 
 def _apply_beets_mapping[T](
     target_class: type[T],
-    mapping: dict[str, str],
+    mapping: Mapping[str, str | Callable[[dict[str, Any]], Any] | None],
     data: dict[str, Any],
 ) -> T | None:
     """evaluate a mapping of target keys and their source keys or callables
