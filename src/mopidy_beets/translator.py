@@ -82,6 +82,8 @@ def _make_artist(name: str) -> Artist:
 
 def parse_artist(data: dict[str, Any], name_keyword: str) -> Artist | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Artist
+    if not data.get(name_keyword):
+        return None
     mapping = {
         "uri": lambda d: assemble_uri("beets:library:artist", id_value=d[name_keyword]),
         "name": name_keyword,
@@ -102,6 +104,8 @@ def parse_album(data: dict[str, Any], _api: BeetsRemoteClient) -> Album | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Album
     # The order of items is based on the above documentation.
     # Attributes without corresponding Beets data are mapped to 'None'.
+    if data.get("id") is None:
+        return None
     mapping = {
         "uri": lambda d: assemble_uri("beets:library:album", id_value=d["id"]),
         "name": "album",
@@ -118,6 +122,8 @@ def parse_track(data: dict[str, Any], api: BeetsRemoteClient) -> Track | None:
     # see https://docs.mopidy.com/en/latest/api/models/#mopidy.models.Track
     # The order of items is based on the above documentation.
     # Attributes without corresponding Beets data are mapped to 'None'.
+    if data.get("id") is None:
+        return None
     mapping = {
         "uri": lambda d: f"beets:library:track;{d['id']}",
         "name": "title",

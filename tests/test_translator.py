@@ -62,3 +62,37 @@ def test_parse_track_without_genres(api: mock.Mock):
     track = translator.parse_track(make_item(genres=[]), api)
 
     assert track.genre is None
+
+
+@pytest.mark.parametrize("name", [None, ""])
+def test_parse_track_without_artist_name(api: mock.Mock, name: str | None):
+    track = translator.parse_track(make_item(artist=name), api)
+
+    assert track.artists == frozenset()
+
+
+def test_parse_track_without_artist_key(api: mock.Mock):
+    item = make_item()
+    del item["artist"]
+
+    track = translator.parse_track(item, api)
+
+    assert track.artists == frozenset()
+
+
+def test_parse_track_without_id(api: mock.Mock):
+    item = make_item()
+    del item["id"]
+
+    assert translator.parse_track(item, api) is None
+
+
+def test_parse_album_without_albumartist(api: mock.Mock):
+    album = translator.parse_album({"id": 1, "album": "Album"}, api)
+
+    assert album is not None
+    assert album.artists == frozenset()
+
+
+def test_parse_album_without_id(api: mock.Mock):
+    assert translator.parse_album({"album": "Album"}, api) is None
