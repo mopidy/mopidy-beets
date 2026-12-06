@@ -1,6 +1,6 @@
 [project]
 name = "mopidy-beets"
-description = "Mopidy extension for playing music from a music collection managed via Beets"
+description = "Mopidy extension for playing music from a Beets library, through the Beets web plugin"
 readme = "README.md"
 requires-python = ">= 3.13"
 license = { text = "MIT" }
