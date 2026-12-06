@@ -40,6 +40,14 @@ The Beets library is now accessible in the "browser" section of your Mopidy
 client. Additional searches in Mopidy return results from your Beets library.
 
 
+### Album art
+
+Mopidy clients get album art as a link to the Beets web interface:
+`http://<hostname>:<port>/album/<id>/art`. The client devices must be able to
+connect to `hostname`. If `hostname` is `127.0.0.1`, only clients on the same
+host as Beets can show album art. Beets serves only the art file that it stores
+for each album.
+
 ### Proxy configuration for OGG files (optional)
 
 In case you use a Beets version older than 1.6.1, you may need to configure

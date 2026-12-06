@@ -1,11 +1,13 @@
 import logging
 from collections.abc import Iterator
 from typing import Any
+from unittest import mock
 
 import pytest
 
 from mopidy_beets.actor import BeetsBackend
 
+from . import TEST_DATA_DIRECTORY
 from .helper_beets import BeetsAlbum, BeetsLibrary, BeetsTrack, populate_beets_library
 
 BEETS_ALBUMS = [
@@ -19,6 +21,7 @@ BEETS_ALBUMS = [
         ],
         "Genre-1",
         2012,
+        TEST_DATA_DIRECTORY / "cover.png",
     ),
     BeetsAlbum(
         "Album-Title-2",
@@ -103,3 +106,78 @@ def test_search_any_with_int_value(backend: BeetsBackend):
 def test_search_with_iterator_values(backend: BeetsBackend):
     result = backend.library.search({"any": iter(["x"])})
     assert result.uri == "beets:search-x"
+
+
+def get_album_ids(beets_library: BeetsLibrary) -> dict[str, int]:
+    return {album.album: album.id for album in beets_library.lib.albums()}
+
+
+def get_track_ids(beets_library: BeetsLibrary, album_id: int) -> list[int]:
+    return [item.id for item in beets_library.lib.items(f"album_id:{album_id}")]
+
+
+def get_art_url(backend: BeetsBackend, album_id: int) -> str:
+    return f"{backend.beets_api.api_endpoint}/album/{album_id}/art"
+
+
+def test_get_images_for_album(backend: BeetsBackend, beets_library: BeetsLibrary):
+    album_id = get_album_ids(beets_library)["Album-Title-1"]
+    uri = get_uri(f"album;{album_id}")
+
+    result = backend.library.get_images([uri])
+
+    assert [image.uri for image in result[uri]] == [get_art_url(backend, album_id)]
+
+
+def test_get_images_for_track(backend: BeetsBackend, beets_library: BeetsLibrary):
+    album_id = get_album_ids(beets_library)["Album-Title-1"]
+    track_id = get_track_ids(beets_library, album_id)[0]
+    uri = get_uri(f"track;{track_id}")
+
+    result = backend.library.get_images([uri])
+
+    assert [image.uri for image in result[uri]] == [get_art_url(backend, album_id)]
+
+
+def test_get_images_for_album_without_art(
+    backend: BeetsBackend, beets_library: BeetsLibrary
+):
+    album_id = get_album_ids(beets_library)["Album-Title-2"]
+    track_id = get_track_ids(beets_library, album_id)[0]
+    uris = [get_uri(f"album;{album_id}"), get_uri(f"track;{track_id}")]
+
+    assert backend.library.get_images(uris) == {}
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        get_uri("album;abc"),
+        get_uri("album;../1"),
+        get_uri("track;1%2F..%2Fart"),
+        get_uri("track;999"),
+        get_uri("artist;Album-Artist-1"),
+        get_uri("albums-by-artist"),
+        "beets:library",
+        "other:album;1",
+    ],
+)
+def test_get_images_ignores_other_uris(backend: BeetsBackend, uri: str):
+    assert backend.library.get_images([uri]) == {}
+
+
+def test_get_images_checks_album_art_once(
+    backend: BeetsBackend, beets_library: BeetsLibrary
+):
+    album_id = get_album_ids(beets_library)["Album-Title-1"]
+    uris = [
+        get_uri(f"track;{track_id}")
+        for track_id in get_track_ids(beets_library, album_id)
+    ]
+    client = backend.beets_api._client  # noqa: SLF001
+
+    with mock.patch.object(client, "head", wraps=client.head) as head:
+        result = backend.library.get_images(uris)
+
+    assert len(result) == len(uris)
+    head.assert_called_once()
