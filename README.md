@@ -138,5 +138,6 @@ build and publish the release to
 ## Credits
 
 - Original author: [Janez Troha](https://github.com/dz0ny)
-- Current maintainer: [Lars Kruse](https://github.com/sumpfralle)
+- Previous maintainer: [Lars Kruse](https://github.com/sumpfralle)
+- Current maintainer: [Mopidy core developers](https://docs.mopidy.com/latest/about/maintainers/)
 - [Contributors](https://github.com/mopidy/mopidy-beets/graphs/contributors)
