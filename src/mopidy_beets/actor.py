@@ -11,7 +11,6 @@ from .client import BeetsRemoteClient
 from .library import BeetsLibraryProvider
 
 if TYPE_CHECKING:
-    from mopidy.audio import AudioProxy
     from mopidy.config import Config
 
 logger = logging.getLogger(__name__)
@@ -20,8 +19,8 @@ logger = logging.getLogger(__name__)
 class BeetsBackend(pykka.ThreadingActor, backend.Backend):
     uri_schemes: ClassVar[list[UriScheme]] = [UriScheme("beets")]
 
-    def __init__(self, *, config: Config, audio: AudioProxy) -> None:
-        super().__init__(config=config, audio=audio)
+    def __init__(self, *, config: Config) -> None:
+        super().__init__(config=config)
 
         beets_endpoint = (
             f"http://{config['beets']['hostname']}:{config['beets']['port']}"
@@ -29,7 +28,7 @@ class BeetsBackend(pykka.ThreadingActor, backend.Backend):
 
         self.beets_api = BeetsRemoteClient(beets_endpoint, config["proxy"])
         self.library = BeetsLibraryProvider(backend=self)
-        self.playback = BeetsPlaybackProvider(audio=audio, backend=self)
+        self.playback = BeetsPlaybackProvider(backend=self)
         self.playlists = None
 
 
