@@ -21,4 +21,4 @@ def config() -> dict[str, Any]:
 @pytest.fixture
 def backend(config: dict[str, Any]) -> BeetsBackend:
     logging.getLogger("mopidy_beets.library").disabled = True
-    return BeetsBackend(config=config, audio=None)  # ty:ignore[invalid-argument-type]
+    return BeetsBackend(config=config)

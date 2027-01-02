@@ -34,10 +34,7 @@ def test_get_backend_classes():
 
 
 def test_init_backend(config: dict[str, Any]):
-    backend = BeetsBackend(
-        config=config,
-        audio=None,  # ty:ignore[invalid-argument-type]
-    )
+    backend = BeetsBackend(config=config)
     assert backend is not None
     backend.on_start()
     backend.on_stop()
