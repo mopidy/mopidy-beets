@@ -39,7 +39,7 @@ dev = [
     { include-group = "tests" },
     { include-group = "typing" },
 ]
-ruff = ["ruff == 0.17.6"]
+ruff = ["ruff ==0.17.8"]
 tests = [
     # Beets 2.13 is the first release where `beets.test._common.RSRC` is a path.
     "beets >= 2.13",
@@ -49,7 +49,7 @@ tests = [
     "pytest-httpx >= 0.35",
     "werkzeug >= 3.1",
 ]
-typing = ["ty == 1.1.0"]
+typing = ["ty ==1.5.0"]
 
 
 [tool.coverage.paths]
