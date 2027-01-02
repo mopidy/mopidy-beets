@@ -1,15 +1,11 @@
 import pathlib
-from importlib.metadata import version
 
 from mopidy import config, ext
-
-__version__ = version("mopidy-beets")
 
 
 class Extension(ext.Extension):
     dist_name = "mopidy-beets"
     ext_name = "beets"
-    version = __version__
 
     def get_default_config(self) -> str:
         return config.read(pathlib.Path(__file__).parent / "ext.conf")
